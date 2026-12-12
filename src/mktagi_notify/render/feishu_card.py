@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from mktagi_notify.message import Message, Severity
 
 _TEMPLATES = {
@@ -40,13 +42,30 @@ def _fields(fields: dict[str, str]) -> dict:
     }
 
 
-def card(message: Message) -> dict:
+def card(
+    message: Message,
+    *,
+    mention_user_ids: Sequence[str] = (),
+    header_icon_img_key: str | None = None,
+    subtitle: str | None = None,
+    header_tags: Sequence[tuple[str, str]] = (),
+    footer: str | None = None,
+) -> dict:
     """渲染成卡片对象。
 
     自定义机器人发的是 ``{"msg_type": "interactive", "card": <本对象>}``；
     应用机器人把本对象序列化成 ``content``。
+
+    可选参数默认不改变卡片外观：``mention_user_ids`` 在正文最前面 @人（飞书 user_id）；
+    ``header_icon_img_key`` 是标题栏左侧图标的 image_key；``subtitle`` 是副标题；
+    ``header_tags`` 是标题右侧的标签，每项 ``(文字, 颜色)``，颜色取飞书的 ``red``、``orange``、
+    ``blue`` 等；``footer`` 是底部一行灰色小字。
     """
-    elements: list[dict] = [{"tag": "markdown", "text_size": "normal", "content": message.text}]
+    text = message.text
+    if mention_user_ids:
+        mentions = " ".join(f"<at id={uid}></at>" for uid in mention_user_ids)
+        text = f"{mentions}\n{text}"
+    elements: list[dict] = [{"tag": "markdown", "text_size": "normal", "content": text}]
     if message.fields:
         elements.append(_fields(message.fields))
     if message.url:
@@ -60,13 +79,33 @@ def card(message: Message) -> dict:
             }
         )
 
+    if footer:
+        elements.append(
+            {
+                "tag": "markdown",
+                "text_size": "notation",
+                "content": f"<font color=grey>{footer}</font>",
+            }
+        )
+
+    header: dict = {
+        "title": {"tag": "plain_text", "content": message.title},
+        "template": _TEMPLATES[message.severity],
+    }
+    if subtitle:
+        header["subtitle"] = {"tag": "plain_text", "content": subtitle}
+    if header_icon_img_key:
+        header["icon"] = {"tag": "custom_icon", "img_key": header_icon_img_key}
+    if header_tags:
+        header["text_tag_list"] = [
+            {"tag": "text_tag", "text": {"tag": "plain_text", "content": text}, "color": color}
+            for text, color in header_tags
+        ]
+
     return {
         "schema": "2.0",
         "config": {"update_multi": True},
-        "header": {
-            "title": {"tag": "plain_text", "content": message.title},
-            "template": _TEMPLATES[message.severity],
-        },
+        "header": header,
         "body": {
             "direction": "vertical",
             "padding": "12px 12px 12px 12px",

@@ -40,6 +40,39 @@ async def test_feishu_bot_builds_request(monkeypatch):
     assert result.message_id == "om_1"
 
 
+async def test_feishu_bot_private_chat_and_mention():
+    module = importlib.import_module("mktagi_notify.channels.feishu_bot")
+    captured = {}
+
+    class FakeResource:
+        def create(self, request):
+            captured["request"] = request
+            return SimpleNamespace(success=lambda: True, data=SimpleNamespace(message_id="om_2"))
+
+    client = SimpleNamespace(im=SimpleNamespace(v1=SimpleNamespace(message=FakeResource())))
+    channel = module.FeishuBot(
+        "cli_x",
+        "secret",
+        "u_1",
+        receive_id_type="user_id",
+        mention_user_ids=["u_1"],
+        card_options={"subtitle": "s"},
+        client=client,
+    )
+    await channel.send(message)
+    request = captured["request"]
+    assert request.queries == [("receive_id_type", "user_id")]
+    content = json.loads(request.body.content)
+    assert content["body"]["elements"][0]["content"].startswith("<at id=u_1></at>")
+    assert content["header"]["subtitle"]["content"] == "s"
+
+
+def test_feishu_bot_rejects_unknown_receive_id_type():
+    module = importlib.import_module("mktagi_notify.channels.feishu_bot")
+    with pytest.raises(ValueError):
+        module.FeishuBot("a", "b", "c", receive_id_type="email", client=SimpleNamespace())
+
+
 async def test_feishu_bot_rejection_raises():
     module = importlib.import_module("mktagi_notify.channels.feishu_bot")
 

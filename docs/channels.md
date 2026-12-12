@@ -13,7 +13,9 @@
 - 凭据：企业自建应用的 app_id / app_secret，以及目标群的 chat_id。
 - 需要应用开通「以应用身份发消息」权限，并把机器人拉进目标群；否则返回 230002 之类的错误码。
 - 用官方 SDK `lark-oapi`，卡片对象与自定义机器人是同一份（`mktagi_notify.render.feishu_card.card`）。
-- 未验证：`im/v1/messages` 的 `interactive` 消息里，`content` 直接放卡片对象是官方文档描述的形状，但我们只用假 SDK 测过参数，没有在真实应用上跑过。
+- `receive_id_type` 默认 `chat_id`；改成 `user_id` 或 `open_id`，第三个参数就是人的 ID，等于私聊。
+- `mention_user_ids` 在卡片正文最前面 @人，写法是卡片 markdown 的 `<at id=飞书user_id></at>`。
+- `card_options` 传给 `card()`：标题栏图标（`header_icon_img_key`，要先在飞书上传图片拿 image_key）、副标题、标题右侧标签、页脚。
 
 ## Telegram `Telegram`
 

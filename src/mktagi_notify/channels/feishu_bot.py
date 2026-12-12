@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import time
+from collections.abc import Sequence
 from typing import Any, cast
 
 try:
@@ -24,16 +25,36 @@ from mktagi_notify.message import Message
 from mktagi_notify.render.feishu_card import card
 from mktagi_notify.result import DeliveryResult, elapsed_ms
 
+_RECEIVE_ID_TYPES = ("chat_id", "user_id", "open_id")
+
 
 class FeishuBot:
-    """应用机器人。``chat_id`` 是要发进去的群。"""
+    """应用机器人。``receive_id`` 是接收方：默认是群的 ``chat_id``。
+
+    ``receive_id_type`` 改成 ``user_id`` 或 ``open_id`` 就是私聊。
+    ``mention_user_ids`` 在卡片正文最前面 @这些人（飞书 user_id）。
+    ``card_options`` 原样传给 ``render.feishu_card.card``（头像、副标题、标签、页脚）。
+    """
 
     name = "feishu-bot"
 
     def __init__(
-        self, app_id: str, app_secret: str, chat_id: str, *, client: lark.Client | None = None
+        self,
+        app_id: str,
+        app_secret: str,
+        chat_id: str,
+        *,
+        receive_id_type: str = "chat_id",
+        mention_user_ids: Sequence[str] = (),
+        card_options: dict[str, Any] | None = None,
+        client: lark.Client | None = None,
     ) -> None:
+        if receive_id_type not in _RECEIVE_ID_TYPES:
+            raise ValueError(f"receive_id_type 只能是 {'、'.join(_RECEIVE_ID_TYPES)}")
         self._chat_id = chat_id
+        self._receive_id_type = receive_id_type
+        self._mention_user_ids = tuple(mention_user_ids)
+        self._card_options = card_options or {}
         self._client = client or (
             lark.Client.builder().app_id(app_id).app_secret(app_secret).build()
         )
@@ -41,12 +62,21 @@ class FeishuBot:
     async def send(self, message: Message) -> DeliveryResult:
         request = (
             CreateMessageRequest.builder()
-            .receive_id_type("chat_id")
+            .receive_id_type(self._receive_id_type)
             .request_body(
                 CreateMessageRequestBody.builder()
                 .receive_id(self._chat_id)
                 .msg_type("interactive")
-                .content(json.dumps(card(message), ensure_ascii=False))
+                .content(
+                    json.dumps(
+                        card(
+                            message,
+                            mention_user_ids=self._mention_user_ids,
+                            **self._card_options,
+                        ),
+                        ensure_ascii=False,
+                    )
+                )
                 .build()
             )
             .build()

@@ -50,3 +50,29 @@ def test_no_extra_elements_without_fields_or_url():
 def test_plain_text_puts_url_last():
     text = plain_text(Message(title="标题", text="备注", fields={"金额": "5"}, url="http://h/"))
     assert text == "标题\n金额：5\n备注\nhttp://h/"
+
+
+def test_defaults_unchanged_by_optional_args():
+    message = Message(title="t", text="x")
+    assert card(message, mention_user_ids=(), header_tags=()) == card(message)
+    assert set(card(message)["header"]) == {"title", "template"}
+
+
+def test_mention_goes_first():
+    payload = card(Message(title="t", text="x"), mention_user_ids=["u1", "u2"])
+    assert payload["body"]["elements"][0]["content"] == "<at id=u1></at> <at id=u2></at>\nx"
+
+
+def test_header_decorations_and_footer():
+    payload = card(
+        Message(title="t", text="x"),
+        header_icon_img_key="img_1",
+        subtitle="知会 · deploy",
+        header_tags=[("P0", "red")],
+        footer="MKTAGI 通知中心",
+    )
+    header = payload["header"]
+    assert header["icon"] == {"tag": "custom_icon", "img_key": "img_1"}
+    assert header["subtitle"]["content"] == "知会 · deploy"
+    assert header["text_tag_list"][0]["color"] == "red"
+    assert payload["body"]["elements"][-1]["content"] == "<font color=grey>MKTAGI 通知中心</font>"

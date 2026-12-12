@@ -3,6 +3,13 @@
 格式沿用 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号是 `X.Y.Z` 语义化版本：不兼容的改动升 X，新能力升 Y，修 bug 升 Z。
 
+## [0.0.3] - 2026-12-12
+
+### 新增
+
+- `FeishuBot` 加 `receive_id_type`（`chat_id`、`user_id`、`open_id`，后两者用于私聊）、`mention_user_ids`（卡片正文最前面 @人）、`card_options`（传给 `card()`）。
+- `feishu_card.card()` 加可选参数 `mention_user_ids`、`header_icon_img_key`、`subtitle`、`header_tags`、`footer`；不传时卡片与 0.0.2 相同。
+
 ## [0.0.2] - 2026-11-24
 
 ### 变更
