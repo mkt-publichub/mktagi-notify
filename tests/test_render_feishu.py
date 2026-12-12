@@ -47,13 +47,6 @@ def test_no_extra_elements_without_fields_or_url():
     assert len(payload["body"]["elements"]) == 1
 
 
-def test_text_same_as_title_not_repeated():
-    payload = card(Message(title="t", text="t", url="http://h/"))
-    assert [e["tag"] for e in payload["body"]["elements"]] == ["button"]
-    mentioned = card(Message(title="t", text="t"), mention_user_ids=["u1"])
-    assert mentioned["body"]["elements"][0]["content"] == "<at id=u1></at>"
-
-
 def test_plain_text_puts_url_last():
     text = plain_text(Message(title="标题", text="备注", fields={"金额": "5"}, url="http://h/"))
     assert text == "标题\n金额：5\n备注\nhttp://h/"

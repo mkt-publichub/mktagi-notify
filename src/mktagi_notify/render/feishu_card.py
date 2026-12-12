@@ -59,16 +59,13 @@ def card(
     可选参数默认不改变卡片外观：``mention_user_ids`` 在正文最前面 @人（飞书 user_id）；
     ``header_icon_img_key`` 是标题栏左侧图标的 image_key；``subtitle`` 是副标题；
     ``header_tags`` 是标题右侧的标签，每项 ``(文字, 颜色)``，颜色取飞书的 ``red``、``orange``、
-    ``blue`` 等；``footer`` 是底部一行灰色小字。正文与标题相同时不再重复一遍。
+    ``blue`` 等；``footer`` 是底部一行灰色小字。
     """
-    lines = []
+    text = message.text
     if mention_user_ids:
-        lines.append(" ".join(f"<at id={uid}></at>" for uid in mention_user_ids))
-    if message.text != message.title:
-        lines.append(message.text)
-    elements: list[dict] = (
-        [{"tag": "markdown", "text_size": "normal", "content": "\n".join(lines)}] if lines else []
-    )
+        mentions = " ".join(f"<at id={uid}></at>" for uid in mention_user_ids)
+        text = f"{mentions}\n{text}"
+    elements: list[dict] = [{"tag": "markdown", "text_size": "normal", "content": text}]
     if message.fields:
         elements.append(_fields(message.fields))
     if message.url:
