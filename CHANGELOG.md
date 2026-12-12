@@ -3,6 +3,17 @@
 格式沿用 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号是 `X.Y.Z` 语义化版本：不兼容的改动升 X，新能力升 Y，修 bug 升 Z。
 
+## [0.1.0] - 2026-12-12
+
+### 新增
+
+- `feishu_card.compact_card()`：不带标题栏的单行小卡片，标题按 `severity` 上色，只有一行：@、彩色粗体标题、有 `url` 时末尾接「查看」链接。
+- `FeishuBot` 加 `card_style`（`card` 默认，或 `compact`）和 `msg_type`（`interactive` 默认，或 `text` 发普通文本消息，有 @ 时最前面加 `<at user_id="…"></at>`）。不传时行为与 0.0.3 相同。
+
+### 变更
+
+- `card()` 与 `plain_text()` 在正文与标题相同（没给正文）时不再重复标题：卡片有 @ 时正文区只放 @，没有 @ 就不出现正文元素。
+
 ## [0.0.3] - 2026-12-12
 
 ### 新增

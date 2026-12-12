@@ -76,3 +76,46 @@ def test_header_decorations_and_footer():
     assert header["subtitle"]["content"] == "知会 · deploy"
     assert header["text_tag_list"][0]["color"] == "red"
     assert payload["body"]["elements"][-1]["content"] == "<font color=grey>MKTAGI 通知中心</font>"
+
+
+def test_card_drops_body_equal_to_title():
+    payload = card(Message(title="赢了", text="赢了", fields={"a": "b"}))
+    assert [e["tag"] for e in payload["body"]["elements"]] == ["column_set"]
+    payload = card(Message(title="赢了", text="赢了"), mention_user_ids=["u_1"])
+    assert payload["body"]["elements"] == [
+        {"tag": "markdown", "text_size": "normal", "content": "<at id=u_1></at>"}
+    ]
+
+
+def test_plain_text_drops_body_equal_to_title():
+    assert plain_text(Message(title="赢了", text="赢了")) == "赢了"
+
+
+def test_compact_card_shape_and_colors():
+    from mktagi_notify.render.feishu_card import compact_card
+
+    for severity, color in [
+        (Severity.INFO, "grey"),
+        (Severity.SUCCESS, "green"),
+        (Severity.WARNING, "orange"),
+        (Severity.DANGER, "red"),
+    ]:
+        payload = compact_card(Message(title="赢了", text="赢了", severity=severity))
+        assert "header" not in payload
+        assert payload["schema"] == "2.0"
+        assert payload["body"]["padding"] == "8px 12px 8px 12px"
+        assert payload["body"]["elements"] == [
+            {
+                "tag": "markdown",
+                "text_size": "normal",
+                "content": f"<font color={color}>**赢了**</font>",
+            }
+        ]
+
+
+def test_compact_card_mention_and_url():
+    from mktagi_notify.render.feishu_card import compact_card
+
+    msg = Message(title="t", text="t", url="http://h/")
+    (line,) = compact_card(msg, mention_user_ids=["u_1"])["body"]["elements"]
+    assert line["content"] == "<at id=u_1></at> <font color=grey>**t**</font> [查看](http://h/)"

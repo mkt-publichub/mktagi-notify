@@ -15,6 +15,9 @@
 - 用官方 SDK `lark-oapi`，卡片对象与自定义机器人是同一份（`mktagi_notify.render.feishu_card.card`）。
 - `receive_id_type` 默认 `chat_id`；改成 `user_id` 或 `open_id`，第三个参数就是人的 ID，等于私聊。
 - `mention_user_ids` 在卡片正文最前面 @人，写法是卡片 markdown 的 `<at id=飞书user_id></at>`。
+- `card_style` 选卡片：`card`（默认，完整卡片）或 `compact`（`compact_card()`，单行小卡片，不带标题栏，只有一行，不用 `card_options`）。
+- `msg_type="text"` 发普通文本消息（内容是 `plain_text()`），有 `mention_user_ids` 时最前面加 `<at user_id="…"></at>`；此时 `card_style`、`card_options` 不起作用。
+- 正文与标题相同（没给正文）时，卡片不重复标题：有 @ 只放 @，没有 @ 不放正文元素；纯文本同理。
 - `card_options` 传给 `card()`：标题栏图标（`header_icon_img_key`，要先在飞书上传图片拿 image_key）、副标题、标题右侧标签、页脚。
 
 ## Telegram `Telegram`

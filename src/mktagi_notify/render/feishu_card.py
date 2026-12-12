@@ -42,6 +42,40 @@ def _fields(fields: dict[str, str]) -> dict:
     }
 
 
+def _mentions(user_ids: Sequence[str]) -> str:
+    return " ".join(f"<at id={uid}></at>" for uid in user_ids)
+
+
+_FONT_COLORS = {
+    Severity.INFO: "grey",
+    Severity.SUCCESS: "green",
+    Severity.WARNING: "orange",
+    Severity.DANGER: "red",
+}
+
+
+def compact_card(message: Message, *, mention_user_ids: Sequence[str] = ()) -> dict:
+    """单行小卡片，不带标题栏：``[@人] 粗体彩色标题 [查看](url)``，只有这一行。
+
+    适合一句话的通知；颜色按 ``severity`` 上在标题字上。
+    """
+    mentions = _mentions(mention_user_ids)
+    line = f"<font color={_FONT_COLORS[message.severity]}>**{message.title}**</font>"
+    if mentions:
+        line = f"{mentions} {line}"
+    if message.url:
+        line += f" [查看]({message.url})"
+    return {
+        "schema": "2.0",
+        "config": {"update_multi": True},
+        "body": {
+            "direction": "vertical",
+            "padding": "8px 12px 8px 12px",
+            "elements": [{"tag": "markdown", "text_size": "normal", "content": line}],
+        },
+    }
+
+
 def card(
     message: Message,
     *,
@@ -61,11 +95,13 @@ def card(
     ``header_tags`` 是标题右侧的标签，每项 ``(文字, 颜色)``，颜色取飞书的 ``red``、``orange``、
     ``blue`` 等；``footer`` 是底部一行灰色小字。
     """
-    text = message.text
-    if mention_user_ids:
-        mentions = " ".join(f"<at id={uid}></at>" for uid in mention_user_ids)
-        text = f"{mentions}\n{text}"
-    elements: list[dict] = [{"tag": "markdown", "text_size": "normal", "content": text}]
+    mentions = _mentions(mention_user_ids)
+    # 正文与标题相同（发送方没给正文）时不重复：只留 @，没有 @ 就不放正文元素
+    body = "" if message.text == message.title else message.text
+    text = f"{mentions}\n{body}" if mentions and body else mentions or body
+    elements: list[dict] = (
+        [{"tag": "markdown", "text_size": "normal", "content": text}] if text else []
+    )
     if message.fields:
         elements.append(_fields(message.fields))
     if message.url:
@@ -118,7 +154,8 @@ def plain_text(message: Message) -> str:
     """卡片发不出去时的纯文本：标题、字段、正文，链接写在句末。"""
     lines = [message.title]
     lines.extend(f"{key}：{value}" for key, value in message.fields.items())
-    lines.append(message.text)
+    if message.text != message.title:
+        lines.append(message.text)
     if message.url:
         lines.append(message.url)
     return "\n".join(lines)

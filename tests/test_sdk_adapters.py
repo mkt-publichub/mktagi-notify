@@ -178,3 +178,47 @@ async def test_discord_sends_embed(monkeypatch):
     assert captured["username"] == "哨塔"
     assert captured["wait"] is True
     assert result.message_id == "99"
+
+
+async def _send_with(**kwargs):
+    module = importlib.import_module("mktagi_notify.channels.feishu_bot")
+    captured = {}
+
+    class FakeResource:
+        def create(self, request):
+            captured["request"] = request
+            return SimpleNamespace(success=lambda: True, data=SimpleNamespace(message_id="om_3"))
+
+    client = SimpleNamespace(im=SimpleNamespace(v1=SimpleNamespace(message=FakeResource())))
+    await module.FeishuBot("cli_x", "secret", "oc_x", client=client, **kwargs).send(message)
+    return captured["request"].body
+
+
+async def test_feishu_bot_compact_style_ignores_card_options():
+    from mktagi_notify.render.feishu_card import compact_card
+
+    body = await _send_with(
+        card_style="compact",
+        mention_user_ids=["u_1"],
+        card_options={"subtitle": "ignored"},
+    )
+    assert body.msg_type == "interactive"
+    assert json.loads(body.content) == compact_card(message, mention_user_ids=["u_1"])
+
+
+async def test_feishu_bot_text_message():
+    from mktagi_notify.render.feishu_card import plain_text
+
+    body = await _send_with(msg_type="text", mention_user_ids=["u_1"])
+    assert body.msg_type == "text"
+    assert json.loads(body.content) == {"text": f'<at user_id="u_1"></at> {plain_text(message)}'}
+    body = await _send_with(msg_type="text")
+    assert json.loads(body.content) == {"text": plain_text(message)}
+
+
+def test_feishu_bot_rejects_unknown_style_and_type():
+    module = importlib.import_module("mktagi_notify.channels.feishu_bot")
+    with pytest.raises(ValueError):
+        module.FeishuBot("a", "b", "c", card_style="big", client=SimpleNamespace())
+    with pytest.raises(ValueError):
+        module.FeishuBot("a", "b", "c", msg_type="post", client=SimpleNamespace())
