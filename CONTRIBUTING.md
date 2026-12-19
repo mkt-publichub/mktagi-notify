@@ -50,5 +50,5 @@ docs: 补飞书应用机器人的权限说明
 - 版本号写在 `pyproject.toml` 和 `src/mktagi_notify/__init__.py`，两处必须一致（有测试守着）。
 - 当前处于 `0.0.x`：接口随时可能改，不要在生产里锁死小版本。到 `1.0.0` 才承诺兼容性。
 - 发布由维护者做：改版本号 → 更新 `CHANGELOG.md` → 提交 → `git tag vX.Y.Z && git push --tags`。
-- 打 tag 会触发 `.github/workflows/release.yml` 构建并创建 GitHub Release；Release 发布后由 `publish.yml` 用仓库 secret `PYPI_API_TOKEN` 发到 PyPI（同一个版本号只能发一次）。
+- 推 `vX.Y.Z` tag 会触发 `.github/workflows/release.yml`：构建、创建 GitHub Release，再用仓库 secret `PYPI_API_TOKEN` 发到 PyPI（同一个版本号只能发一次）。`publish.yml` 只用来手动补发：在 Actions 里选那个 tag 运行。
 - 手动发：`uv build` 然后 `UV_PUBLISH_TOKEN=... uv publish dist/*`。

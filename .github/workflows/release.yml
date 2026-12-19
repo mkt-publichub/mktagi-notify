@@ -27,3 +27,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes --verify-tag
+      # 在这里直接上传：用 github.token 建的 Release 不会触发别的 workflow，publish.yml 收不到
+      - name: 上传到 PyPI
+        env:
+          UV_PUBLISH_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+        run: uv publish dist/*

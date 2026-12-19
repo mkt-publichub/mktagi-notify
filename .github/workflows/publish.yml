@@ -1,10 +1,8 @@
 name: Publish to PyPI
 
-# 发布 GitHub Release 就自动发到 PyPI。仓库 secret 需要 PYPI_API_TOKEN。
+# 手动补发到 PyPI（Actions 里选一个 tag 运行）；平时推 tag 由 release.yml 直接上传。仓库 secret 需要 PYPI_API_TOKEN。
 # 同一个版本号只能发一次，重复发布会失败——改版本号再发。
 on:
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:
